@@ -145,4 +145,3 @@ EfficientNet-B0 baseline mengklasifikasikan 887 dari 893 gambar dengan benar. Ki
 
 Git mengabaikan dataset, hasil eksperimen, checkpoint, dan paket kode Colab. Saat menyiapkan pengumpulan Edlink, sertakan artefak yang diminta secara terpisah dari source code.
 
-Format nama arsip Edlink adalah `tugas.Applied.AI.Reg[A, B1, B2].Kelas.NIM1.NIM2.NIM3.<ext>`, misalnya `tugas.Applied.AI.RegA.A.23508019.23508018.23508022.zip`.
