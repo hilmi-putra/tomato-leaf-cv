@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <pattern id="dots" width="25" height="25" patternUnits="userSpaceOnUse">
+      <circle cx="12.5" cy="12.5" r="10.5" fill="#078646"/>
+    </pattern>
+  </defs>
+  <g transform="translate(34 211) rotate(48) scale(1.08)">
+    <path d="M0 0 Q-66 -14 -80 -55 L-67 -52 Q-98 -86 -88 -117 L-76 -110 Q-89 -145 -74 -172 L-63 -158 Q-62 -196 -42 -211 L-36 -197 Q-28 -235 0 -266 Q17 -229 40 -217 L39 -204 Q64 -190 71 -151 L60 -157 Q90 -134 85 -97 L74 -104 Q94 -68 68 -46 L82 -50 Q54 -6 0 0" fill="#078646" fill-opacity=".48"/>
+    <path d="M0 0 Q-66 -14 -80 -55 L-67 -52 Q-98 -86 -88 -117 L-76 -110 Q-89 -145 -74 -172 L-63 -158 Q-62 -196 -42 -211 L-36 -197 Q-28 -235 0 -266 Q17 -229 40 -217 L39 -204 Q64 -190 71 -151 L60 -157 Q90 -134 85 -97 L74 -104 Q94 -68 68 -46 L82 -50 Q54 -6 0 0" fill="url(#dots)"/>
+    <path d="M0 24 Q-6 -115 0 -242 M-3 -32 Q-25 -68 -71 -91 M-3 -32 Q25 -68 69 -83 M-3 -91 L-64 -140 M-3 -91 L62 -142 M-3 -151 L-43 -192 M-3 -151 L43 -194" fill="none" stroke="white" stroke-width="9" stroke-linecap="round"/>
+  </g>
+</svg>
