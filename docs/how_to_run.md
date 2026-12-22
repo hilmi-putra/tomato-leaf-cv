@@ -35,7 +35,15 @@ Setelah aktif, prompt terminal akan diawali `(.venv)`.
 
 ## 2. Persiapan Dataset (Anti-Data Leakage)
 
-Gunakan dataset **PlantVillage versi original (non-augmented)** dari Kaggle (hindari versi *pre-augmented* agar tidak terjadi kebocoran data antara `train`/`val`/`test`).
+### Setup otomatis dari Kaggle
+
+Jalankan dari root proyek setelah instalasi Python. Perintah ini mengunduh [PlantVillage](https://www.kaggle.com/datasets/emmarex/plantdisease), menyesuaikan nama enam folder tomat, membersihkan duplikat dan membuat split. Langkah manual di bawah dapat dilewati.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.setup_data
+```
+
+Arsip publik disimpan di `data/raw/plantdisease.zip` dan digunakan kembali pada eksekusi berikutnya. Perintah ini memerlukan curl. Jika komputer berpindah atau lokasi proyek berubah, jalankan ulang karena CSV menyimpan path absolut. Gunakan gambar asli tanpa augmentasi awal.
 
 ### Struktur folder yang dibutuhkan
 ```text
@@ -73,15 +81,15 @@ Output yang dihasilkan di `data/splits/`:
 ### Opsi A — Google Colab (T4 GPU) *(Disarankan)*
 1. Buka Google Colab lalu unggah atau buka [Colab_Pipeline.ipynb](../notebooks/Colab_Pipeline.ipynb).
 2. Ubah runtime ke GPU: **Runtime → Change runtime type → T4 GPU**.
-3. Pastikan file project `tomato-leaf-cv` sudah ada di Colab (clone dari GitHub atau mount dari Google Drive).
-4. Jalankan sel secara berurutan dari atas ke bawah:
-   - Sel 1–2: cek GPU & install `requirements.txt`
-   - Sel 3: unduh dataset PlantVillage dari Kaggle (`kaggle.json`)
-   - Sel 4: jalankan `src.prepare_data`
-   - Sel 5A–5C: training `ResNet50`, `EfficientNet-B0`, dan `EfficientNet-B0 (tuned)`
-   - Sel 6–8: evaluasi `test.csv`, tabel metrik, confusion matrix, dan Grad-CAM error analysis
-   - Sel 9: zip ringkasan output untuk diunduh
-5. Untuk dipakai di demo Streamlit lokal, unduh dan simpan file hasil dari Colab ke folder lokal:
+3. Pilih **Run all**. Jika diminta pada sel 2, unggah `notebooks/leafcheck_colab.zip` yang berisi kode Python dan requirements. Untuk membuat ulang paket setelah perubahan kode, jalankan dari root proyek dengan PowerShell:
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m zipfile -c notebooks/leafcheck_colab.zip src requirements.txt
+   ```
+
+4. Sel 3 mengunduh dataset publik dan membuat split di Colab. Sel 4 menampilkan jumlah data. Sel 5A?5C melatih tiga model, kemudian sel 6?8 mengevaluasi hasil.
+5. Sel 9 mengunduh `leafcheck_results.zip`. Ekstrak hanya folder `outputs/` ke root proyek lokal untuk Next.js atau Streamlit. Pertahankan CSV lokal karena path Colab berbeda.
+
    ```text
    outputs/
    ├── resnet50_exp1/
@@ -180,3 +188,20 @@ Tekan `Ctrl + C` di terminal untuk menghentikan server Streamlit.
 - **Menggunakan PyTorch terbaru dengan CUDA di Colab**: `src/train.py` masih memakai `torch.cuda.amp.autocast` / `GradScaler` (dapat memunculkan *deprecation warning* di PyTorch baru, tetapi tetap berjalan normal).
 - **Format penamaan arsip pengumpulan Edlink**:
   `tugas.Applied.AI.Reg[A, B1, B2].Kelas.NIM1.NIM2.NIM3.<ext>`
+
+## 7. Next.js frontend (Leafcheck)
+
+Run these commands in PowerShell from the repository root with Node.js 22+ and the project Python environment installed.
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run dev
+```
+
+Open http://localhost:3000. Stop with Ctrl+C. Only repeat npm ci after dependency changes or a fresh checkout.
+
+- The local Next.js server invokes src.web_predict using .venv/Scripts/python.exe on Windows or .venv/bin/python on Unix. It falls back to python on PATH. No separate Streamlit process is needed.
+- For predictions, finish sections 1–3 or place a trusted trained checkpoint in outputs/<run>/best_model.pt. Refresh the page after adding a model. Each request loads the selected model once. The first prediction may take a while on CPU.
+- Use one photo for Grad-CAM or upload up to 20 images per batch. The limit is 30 MB combined and 16 megapixels per image, with both dimensions at least 64 px.
+- Experiments reads metrics.json and optional confusion_matrix.png and test_predictions.csv from each evaluation directory under outputs/ (section 4).
+- This demo is intended for local use. Keep the repository and Python environment together with frontend.
