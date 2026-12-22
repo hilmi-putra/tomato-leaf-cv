@@ -29,13 +29,14 @@ from src.utils import get_device, pretty_label, save_json
 
 def plot_confusion_matrix(cm: np.ndarray, classes: list[str], out_path: Path, normalize: bool = True) -> None:
     short_names = [pretty_label(c).replace("Tomato — ", "") for c in classes]
-    data = cm.astype(np.float64)
     if normalize:
+        data = cm.astype(np.float64)
         row_sums = data.sum(axis=1, keepdims=True)
         data = np.divide(data, row_sums, out=np.zeros_like(data), where=row_sums != 0)
         fmt = ".2f"
         title = "Normalized Confusion Matrix (Test Set)"
     else:
+        data = cm.astype(np.int64, copy=False)
         fmt = "d"
         title = "Confusion Matrix (Counts — Test Set)"
 
