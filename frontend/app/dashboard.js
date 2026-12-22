@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import {useEffect, useRef, useState} from 'react'
 import {Art} from './art'
@@ -56,6 +56,29 @@ function Preview({file}) {
   return src && <img className="preview" src={src} alt={file.name}/>
 }
 
+const modelNames = {
+  effnetb0_exp1: 'EfficientNet-B0 ? Baseline',
+  effnetb0_tuned: 'EfficientNet-B0 ? Tuned',
+  resnet50_exp1: 'ResNet-50 ? Baseline',
+}
+
+function ModelPicker({models, onChange}) {
+  return <label className="model-picker">
+    Model
+    <span className="model-control">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/>
+      </svg>
+      <select name="model" onChange={onChange}>
+        {models.map(model => <option key={model} value={model}>
+          {modelNames[model] ?? model}
+        </option>)}
+      </select>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </span>
+  </label>
+}
+
 function Upload({models,batch}) {
   const [files,setFiles] = useState([])
   const [busy,setBusy] = useState(false)
@@ -81,7 +104,7 @@ function Upload({models,batch}) {
     {!models.length && <aside>Model unavailable. Add a trained best_model.pt under outputs/ and refresh this page.</aside>}
     <form onSubmit={analyze}>
       <fieldset disabled={busy}>
-        {!!models.length && <label>Model <select name="model" onChange={()=>setRows([])}>{models.map(m=><option key={m}>{m}</option>)}</select></label>}
+        {!!models.length && <ModelPicker models={models} onChange={()=>{setRows([]); setError('')}}/>}
         <label className="drop">
           <input name="images" type="file" required multiple={batch} accept=".jpg,.jpeg,.png,.webp,.bmp" onChange={e=>{
             setFiles(Array.from(e.target.files));setRows([]);setError('')
@@ -103,7 +126,7 @@ export default function Dashboard({models,runs}) {
   const [tab,setTab] = useState(0)
   const guide = useRef(null)
   return <main>
-    <header><button className="logo" onClick={()=>setTab(0)}><span aria-hidden="true">◩</span> leafcheck</button>
+    <header><button className="logo" onClick={()=>setTab(0)}><img src="/icon.svg" alt="" width="24" height="24"/> leafcheck</button>
       <button onClick={()=>guide.current.showModal()}>Photo guide</button>
       <button className="pill" onClick={()=>setTab(1)}>Analyze ↗</button></header>
     <div className="hero">
