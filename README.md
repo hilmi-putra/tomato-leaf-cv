@@ -4,6 +4,13 @@ Leafcheck menganalisis foto daun tomat dan menampilkan prediksi untuk lima penya
 
 Proyek Applied AI, Opsi A · Departemen Informatika, Universitas Widyatama
 
+## Mahasiswa pengembang
+
+Proyek ini dikerjakan oleh mahasiswa:
+
+1. **Hilmi Abdurrafi Putra Setiawan** — NPM 260631001
+2. **Priyanto Perdana Kusumah** — NPM 260635003
+
 [Menjalankan aplikasi](#menjalankan-aplikasi) · [Dataset](#dataset) · [Training](#training) · [Hasil evaluasi](#hasil-evaluasi)
 
 ## Menjalankan aplikasi
