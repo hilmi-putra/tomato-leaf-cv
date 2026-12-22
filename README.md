@@ -1,84 +1,148 @@
-# Klasifikasi Penyakit Daun Tomat (Opsi A — Applied AI)
+﻿# Leafcheck — Klasifikasi Penyakit Daun Tomat
 
-Implementasi **Image Classification** berbasis **Transfer Learning & Fine-Tuning** menggunakan **PyTorch**, **OpenCV**, dan **Streamlit** untuk Tugas Besar *Applied AI* (Dept. Informatika – Universitas Widyatama).
+Leafcheck menganalisis foto daun tomat dan menampilkan prediksi untuk lima penyakit serta satu kelas daun sehat. Aplikasi ini menggunakan **Next.js 16**, **PyTorch**, dan **OpenCV**. Peta panas Grad-CAM membantu pengguna melihat bagian gambar yang paling memengaruhi prediksi.
 
-## Fitur Utama
-- **Anti-Data Leakage**: Validasi korup, deduplikasi exact (`SHA-256`) & near-duplicate (`dHash`), serta *stratified split* `70/15/15` (train/val/test) dengan `assert` disjoint antar split.
-- **Domain-Relevant Augmentation**: Diterapkan *hanya* pada data `train` (random crop, flip, rotasi, color jitter, random erasing).
-- **Komparasi Arsitektur & Two-Stage Fine-Tuning**: `ResNet50` vs `EfficientNet-B0` (opsional `MobileNetV3-Large`) dengan *layer freezing* (Stage 1) lalu *unfreeze* bertahap dengan *differential learning rate* (Stage 2).
-- **Evaluasi Lengkap & Error Analysis**: Accuracy, Macro/Weighted F1-Score, Confusion Matrix, ekspor `test_predictions.csv`, dan grid *Grad-CAM* untuk kasus salah prediksi paling yakin.
-- **Streamlit Demo Aman**: Validasi input korup/resolusi rendah, deteksi blur (Laplacian variance), *advisory check* rasio warna daun, *confidence & margin thresholding* untuk input di luar dataset (OOD), serta ekspor batch prediksi ke CSV.
+Proyek Applied AI, Opsi A · Departemen Informatika, Universitas Widyatama
 
-## Struktur Proyek
+[Menjalankan aplikasi](#menjalankan-aplikasi) · [Dataset](#dataset) · [Training](#training) · [Hasil evaluasi](#hasil-evaluasi)
+
+## Menjalankan aplikasi
+
+Jalankan perintah berikut di PowerShell dari folder `tomato-leaf-cv`. Jika dependensi dan model sudah tersedia, cukup jalankan perintah ini.
+
+```powershell
+npm.cmd --prefix frontend run dev
+```
+
+Buka [Leafcheck di localhost:3000](http://localhost:3000). Pilih **Single image**, pilih model, lalu unggah foto daun. Tekan `Ctrl+C` di terminal untuk menghentikan server.
+
+### Instalasi pertama
+
+Gunakan Python 3.12 dan Node.js 22 atau lebih baru dengan npm. Server Next.js akan menjalankan Python dari `.venv` saat menerima permintaan analisis.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm.cmd --prefix frontend ci
+```
+
+**Setelah clone**, halaman dapat dibuka tanpa dataset atau model. Untuk melakukan prediksi, siapkan minimal satu checkpoint tepercaya di `outputs/<nama_eksperimen>/best_model.pt`. Jika belum memiliki checkpoint, ikuti bagian [Training](#training).
+
+### Memasang model dan hasil eksperimen
+
+Jika sudah memiliki `leafcheck_results.zip` dari Colab, ekstrak folder `outputs/` ke root proyek. Pertahankan `data/splits/` lokal karena CSV dari Colab menggunakan lokasi file di lingkungan Colab.
+
 ```text
 tomato-leaf-cv/
-├── app.py                        # Aplikasi demo Streamlit (upload + Grad-CAM + CSV)
-├── requirements.txt              # Dependensi Python
-├── README.md
+├── frontend/
 ├── src/
-│   ├── __init__.py
-│   ├── config.py                 # Konfigurasi default & daftar kelas
-│   ├── utils.py                  # Seed, dHash, validasi kualitas citra, device
-│   ├── prepare_data.py           # Filter >=500/kelas, dedup, stratified split anti-leakage
-│   ├── dataset.py                # PyTorch Dataset & transformasi train/val/test
-│   ├── models.py                 # Factory ResNet50 / EfficientNetB0 / MobileNetV3 + freeze/unfreeze
-│   ├── train.py                  # Training 2-stage + AMP + early stopping (Macro F1)
-│   ├── gradcam.py                # Hook-based Grad-CAM + overlay OpenCV
-│   ├── eval.py                   # Evaluasi test set, confusion matrix, CSV, error analysis
-│   └── inference.py              # Inferensi aman + OOD/blur guard + Grad-CAM
-├── notebooks/
-│   └── Colab_Pipeline.ipynb      # Runner siap jalan di Google Colab (GPU)
-└── docs/
-    ├── poster_dan_ppt.md         # Draft Poster, outline PPT, contoh perhitungan, tabel tim
-    ├── outline_laporan_ieee.md   # Kerangka paper IEEE 4-6 halaman
-    └── pernyataan_anti_plagiarisme.md
+└── outputs/
+    ├── effnetb0_exp1/
+    │   └── best_model.pt
+    └── eval_effnetb0_exp1/
+        ├── metrics.json
+        ├── confusion_matrix.png
+        └── test_predictions.csv
 ```
 
-## Quick Start (Lokal / Google Colab)
+Muat ulang halaman untuk memperbarui daftar model dan eksperimen. Jika Windows menampilkan kesalahan `PosixPath` saat membuka checkpoint dari Linux, ikuti langkah ekspor pada bagian [Training](#training).
 
-### 1. Instalasi
-```bash
-pip install -r requirements.txt
+### Fitur
+
+| Menu | Fungsi |
+| --- | --- |
+| **Single image** | Pratinjau foto, prediksi, probabilitas tiap kelas, kualitas gambar, dan Grad-CAM. |
+| **Batch analysis** | Analisis hingga 20 foto sekaligus dan unduh hasilnya sebagai CSV. |
+| **Experiments** | Bandingkan akurasi dan Macro F1, lihat confusion matrix, dan unduh prediksi data uji. |
+| **Photo guide** | Panduan mengambil foto satu daun dengan pencahayaan merata. |
+
+Format yang diterima meliputi JPEG, PNG, WebP, dan BMP. Setiap sisi gambar minimal 64 piksel, resolusi maksimal 16 megapiksel per gambar, dan ukuran total unggahan maksimal 30 MB.
+
+Aplikasi menampilkan peringatan saat foto buram, rasio warna hijau rendah, atau prediksi kurang meyakinkan. Foto di luar enam kelas tetap dapat menghasilkan skor tinggi. Gunakan prediksi sebagai bahan pemeriksaan awal.
+
+Demo Streamlit juga tersedia secara terpisah melalui `.\.venv\Scripts\streamlit.exe run app.py`.
+
+## Dataset
+
+[PlantVillage di Kaggle](https://www.kaggle.com/datasets/emmarex/plantdisease) menyediakan gambar untuk enam kelas yang digunakan dalam proyek ini. Untuk menyiapkan data lokal, pastikan `curl` tersedia lalu jalankan perintah berikut.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.setup_data
 ```
 
-### 2. Persiapan Dataset (PENTING: Anti-Leakage)
-Gunakan **PlantVillage versi original (non-augmented)** dari Kaggle (hindari dataset *pre-augmented* agar tidak terjadi *data leakage* antara train/val/test). Gunakan minimal **5 kelas** dengan jumlah **≥ 500 citra/kelas** (kecualikan `Tomato___Tomato_mosaic_virus` karena < 500 citra).
+Skrip mengunduh arsip publik, mengekstrak kelas tomat yang dipilih, memeriksa gambar, dan menyaring duplikat menggunakan SHA-256 dan dHash. Setiap kelas harus memiliki minimal 500 gambar valid dan dibatasi hingga 1.000 gambar. Pembagian data dilakukan secara terstratifikasi dengan seed 42.
 
-```bash
-python -m src.prepare_data \
-  --raw-dir data/raw \
-  --out-dir data/splits \
-  --min-per-class 500 \
-  --seed 42
+| Kelas | Jumlah gambar |
+| --- | ---: |
+| Bacterial Spot | 1.000 |
+| Early Blight | 1.000 |
+| Late Blight | 1.000 |
+| Leaf Mold | 952 |
+| Septoria Leaf Spot | 1.000 |
+| Healthy | 1.000 |
+| **Total** | **5.952** |
+
+Pada eksperimen ini, **4.166** gambar digunakan untuk training, **893** untuk validasi, dan **893** untuk pengujian. Ringkasan ada di `data/splits/split_summary.json`. Augmentasi hanya diterapkan pada data training. Jalankan ulang setup jika lokasi proyek berubah karena CSV menyimpan path absolut.
+
+## Training
+
+Eksperimen membandingkan ResNet-50 dan EfficientNet-B0 dengan bobot awal ImageNet. Tahap pertama melatih kepala klasifikasi saat backbone dibekukan. Tahap kedua membuka sebagian lapisan backbone untuk fine-tuning dengan laju pembelajaran yang berbeda.
+
+### Google Colab
+
+1. Buat paket kode dari root proyek.
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m zipfile -c notebooks/leafcheck_colab.zip src requirements.txt
+   ```
+
+2. Buka [Colab_Pipeline.ipynb](notebooks/Colab_Pipeline.ipynb) di [Google Colab](https://colab.research.google.com/), pilih runtime GPU, lalu jalankan sel secara berurutan.
+3. Unggah `notebooks/leafcheck_colab.zip` saat diminta. Notebook mengunduh dataset, menyiapkan split, melatih tiga konfigurasi, dan mengevaluasinya.
+4. Jika checkpoint akan dipakai di Windows, jalankan sel berikut di Colab **setelah evaluasi dan sebelum sel 9**. Sel ini menyimpan path pada metadata sebagai teks agar dapat dibaca lintas sistem operasi.
+
+   ```python
+   from pathlib import Path, PurePath
+   import torch
+
+   for path in Path("outputs").glob("*/best_model.pt"):
+       checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+       checkpoint["args"] = {
+           key: str(value) if isinstance(value, PurePath) else value
+           for key, value in checkpoint["args"].items()
+       }
+       torch.save(checkpoint, path)
+   ```
+
+5. Jalankan sel 9 untuk mengunduh `leafcheck_results.zip`, lalu [pasang hasil eksperimen](#memasang-model-dan-hasil-eksperimen).
+
+### Training lokal
+
+Setelah setup dataset, gunakan nama eksperimen baru agar hasil sebelumnya tetap tersimpan. Training pertama memerlukan koneksi internet untuk mengunduh bobot awal.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.train --model efficientnet_b0 --run-name effnetb0_local --epochs-freeze 5 --epochs-ft 12 --batch-size 32
+.\.venv\Scripts\python.exe -m src.eval --checkpoint outputs/effnetb0_local/best_model.pt --test-csv data/splits/test.csv --out-dir outputs/eval_effnetb0_local
 ```
 
-### 3. Eksperimen Komparatif (Model + Fine-Tuning + Hyperparameter)
-```bash
-# Baseline A: ResNet50 (2-stage freezing -> fine-tuning)
-python -m src.train --model resnet50 --epochs-freeze 5 --epochs-ft 15 --lr-head 1e-3 --lr-backbone 1e-4 --batch-size 32 --run-name resnet50_exp1
+## Hasil evaluasi
 
-# Model B: EfficientNet-B0 (2-stage freezing -> fine-tuning)
-python -m src.train --model efficientnet_b0 --epochs-freeze 5 --epochs-ft 15 --lr-head 1e-3 --lr-backbone 1e-4 --batch-size 32 --run-name effnetb0_exp1
+Hasil berikut berasal dari `outputs/eval_*/metrics.json` untuk 893 gambar uji PlantVillage.
 
-# Contoh Hyperparameter Tuning (LR & Label Smoothing)
-python -m src.train --model efficientnet_b0 --epochs-freeze 5 --epochs-ft 20 --lr-head 5e-4 --lr-backbone 5e-5 --weight-decay 1e-2 --label-smoothing 0.1 --run-name effnetb0_tuned
-```
+| Model | Folder checkpoint | Akurasi | Macro F1 | Salah klasifikasi |
+| --- | --- | ---: | ---: | ---: |
+| **EfficientNet-B0 · Baseline** | `effnetb0_exp1` | **99,33%** | **99,33%** | **6** |
+| EfficientNet-B0 · Tuned | `effnetb0_tuned` | 98,43% | 98,44% | 14 |
+| ResNet-50 · Baseline | `resnet50_exp1` | 98,43% | 98,43% | 14 |
 
-### 4. Evaluasi Test Set, CSV Prediksi, & Error Analysis
-```bash
-python -m src.eval \
-  --checkpoint outputs/effnetb0_tuned/best_model.pt \
-  --test-csv data/splits/test.csv \
-  --out-dir outputs/eval_effnetb0_tuned
-```
-Output utama: `metrics.json`, `confusion_matrix.png`, `test_predictions.csv`, dan `error_analysis/top_errors_gradcam.png`.
+EfficientNet-B0 baseline mengklasifikasikan 887 dari 893 gambar dengan benar. Kinerja pada foto lapangan dengan latar belakang, pencahayaan, atau kondisi daun yang berbeda masih perlu diuji.
 
-### 5. Jalankan Aplikasi Demo Streamlit
-```bash
-streamlit run app.py
-```
+## Dokumentasi dan pengumpulan
 
-## Format Arsip Pengumpulan Edlink
-Format nama file **wajib** sesuai ketentuan:
-`tugas.Applied.AI.Reg[A, B1, B2].Kelas.NIM1.NIM2.NIM3.<ext>`
-Contoh: `tugas.Applied.AI.RegA.A.23508019.23508018.23508022.zip`
+- [Panduan menjalankan proyek](docs/how_to_run.md)
+- [Materi poster dan presentasi](docs/poster_dan_ppt.md)
+- [Kerangka laporan IEEE](docs/outline_laporan_ieee.md)
+- [Pernyataan anti-plagiarisme](docs/pernyataan_anti_plagiarisme.md)
+
+Git mengabaikan dataset, hasil eksperimen, checkpoint, dan paket kode Colab. Saat menyiapkan pengumpulan Edlink, sertakan artefak yang diminta secara terpisah dari source code.
+
+Format nama arsip Edlink adalah `tugas.Applied.AI.Reg[A, B1, B2].Kelas.NIM1.NIM2.NIM3.<ext>`, misalnya `tugas.Applied.AI.RegA.A.23508019.23508018.23508022.zip`.
